@@ -257,7 +257,10 @@ public class LoginForm extends javax.swing.JFrame {
         String password = new String(inputPassword.getPassword()).trim();
 
         if (username.isEmpty() || password.isEmpty()) {
-            tampilNotifLogin("Username dan password tidak boleh kosong!", "DELETE");
+            javax.swing.JOptionPane.showMessageDialog(this,
+                "Username dan password tidak boleh kosong!",
+                "Peringatan", 
+                javax.swing.JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -267,8 +270,12 @@ public class LoginForm extends javax.swing.JFrame {
             String roleUser = guibyme.config.SessionManager.getCurrentUser() != null
                               ? guibyme.config.SessionManager.getCurrentUser().getRole()
                               : "";
-            String pesan = "Selamat datang, " + namaUser + "! (" + roleUser + ")";
-            tampilNotifLogin(pesan, "SAVE");
+//            String pesan = "Selamat datang, " + namaUser + "! (" + roleUser + ")";
+//            tampilNotifLogin(pesan, "SAVE");
+            javax.swing.JOptionPane.showMessageDialog(this,
+                "Selamat datang, " + namaUser + "!",
+                "Login Berhasil",
+                javax.swing.JOptionPane.INFORMATION_MESSAGE);
 
             // Tunda sedikit agar toast sempat terlihat sebelum pindah ke Dashboard
             javax.swing.Timer delay = new javax.swing.Timer(1200, e -> {
@@ -278,7 +285,10 @@ public class LoginForm extends javax.swing.JFrame {
             delay.setRepeats(false);
             delay.start();
         } else {
-            tampilNotifLogin("Username atau password salah!", "DELETE");
+            javax.swing.JOptionPane.showMessageDialog(this,
+                "Username atau password salah!",
+                "Login Gagal",
+                javax.swing.JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_LoginBtnActionPerformed
 

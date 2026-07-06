@@ -113,21 +113,34 @@ public class DetailTransaksiDAOImpl implements DetailTransaksiDAO {
      */
     @Override
     public boolean save(DetailTransaksi d) {
-        // try-with-resources untuk Connection dan PreparedStatement
         try (Connection conn = DBConnection.getInstance();
              PreparedStatement ps = conn.prepareStatement(SQL_SAVE)) {
-            // Isi setiap parameter "?" secara berurutan
-            ps.setInt   (1, d.getIdTransaksi()); // FK ke header transaksi
-            ps.setInt   (2, d.getIdProduk());    // FK ke produk yang dibeli
-            ps.setInt   (3, d.getQuantity());    // jumlah unit yang dibeli
-            ps.setDouble(4, d.getHargaSatuan()); // harga per unit (snapshot)
-            ps.setDouble(5, d.getSubtotal());    // total harga item (harga × qty)
-            // Kembalikan true jika setidaknya 1 baris berhasil di-insert
-            return ps.executeUpdate() > 0;
+            return doSave(ps, d);
         } catch (SQLException e) {
             logger.severe("save detail gagal: " + e.getMessage());
         }
-        return false; // kembalikan false jika terjadi error
+        return false;
+    }
+
+    /**
+     * Overload yang menerima koneksi eksternal — digunakan oleh saveWithDetails()
+     * agar header dan detail berada dalam satu transaksi DB yang sama.
+     * Koneksi TIDAK ditutup di sini — tanggung jawab pemanggil.
+     */
+    public boolean save(Connection conn, DetailTransaksi d) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(SQL_SAVE)) {
+            return doSave(ps, d);
+        }
+    }
+
+    /** Logika bind + execute bersama, menghindari duplikasi kode. */
+    private boolean doSave(PreparedStatement ps, DetailTransaksi d) throws SQLException {
+        ps.setInt   (1, d.getIdTransaksi());
+        ps.setInt   (2, d.getIdProduk());
+        ps.setInt   (3, d.getQuantity());
+        ps.setDouble(4, d.getHargaSatuan());
+        ps.setDouble(5, d.getSubtotal());
+        return ps.executeUpdate() > 0;
     }
 
     /**

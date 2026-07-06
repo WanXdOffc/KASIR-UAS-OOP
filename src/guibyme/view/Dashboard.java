@@ -283,7 +283,7 @@ public class Dashboard extends javax.swing.JFrame {
         btnLogout.setFont(new java.awt.Font("SansSerif", 1, 18)); // NOI18N
         btnLogout.setForeground(new java.awt.Color(255, 255, 255));
         btnLogout.setIcon(new javax.swing.ImageIcon(getClass().getResource("/guibyme/assets/Import.png"))); // NOI18N
-        btnLogout.setText("Input Produk");
+        btnLogout.setText("Keluar");
         btnLogout.setBorder(javax.swing.BorderFactory.createMatteBorder(1, 1, 1, 1, new java.awt.Color(153, 153, 153)));
         btnLogout.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLogout.setIconTextGap(8);

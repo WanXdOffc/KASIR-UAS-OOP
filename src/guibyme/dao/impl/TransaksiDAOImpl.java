@@ -146,19 +146,9 @@ public class TransaksiDAOImpl implements TransaksiDAO {
      */
     @Override
     public int saveAndGetId(Transaksi t) {
-        // RETURN_GENERATED_KEYS: minta database mengembalikan id AUTO_INCREMENT yang baru
         try (Connection conn = DBConnection.getInstance();
              PreparedStatement ps = conn.prepareStatement(SQL_SAVE, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setDate  (1, t.getTanggal());
-            ps.setInt   (2, t.getIdUser());
-            ps.setDouble(3, t.getTotalHarga());
-            ps.setString(4, t.getDeskripsi());
-            int rows = ps.executeUpdate();
-            if (rows > 0) {
-                try (ResultSet keys = ps.getGeneratedKeys()) {
-                    if (keys.next()) return keys.getInt(1);
-                }
-            }
+            return doSaveAndGetId(ps, t);
         } catch (SQLException e) {
             logger.severe("saveAndGetId gagal: " + e.getMessage());
         }
@@ -166,9 +156,31 @@ public class TransaksiDAOImpl implements TransaksiDAO {
     }
 
     /**
-     * Implementasi BaseDAO.save() — menyimpan dan mengembalikan boolean.
-     * Internally memanggil saveAndGetId() agar tidak duplikasi logika.
+     * Overload yang menerima koneksi eksternal — digunakan oleh saveWithDetails()
+     * agar header dan detail disimpan dalam satu transaksi DB yang sama.
+     * Koneksi TIDAK ditutup di sini — tanggung jawab pemanggil.
      */
+    public int saveAndGetId(Connection conn, Transaksi t) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(SQL_SAVE, Statement.RETURN_GENERATED_KEYS)) {
+            return doSaveAndGetId(ps, t);
+        }
+    }
+
+    /** Logika insert bersama, menghindari duplikasi kode. */
+    private int doSaveAndGetId(PreparedStatement ps, Transaksi t) throws SQLException {
+        ps.setDate  (1, t.getTanggal());
+        ps.setInt   (2, t.getIdUser());
+        ps.setDouble(3, t.getTotalHarga());
+        ps.setString(4, t.getDeskripsi());
+        int rows = ps.executeUpdate();
+        if (rows > 0) {
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getInt(1);
+            }
+        }
+        return -1;
+    }
+
     @Override
     public boolean save(Transaksi t) {
         return saveAndGetId(t) > 0;

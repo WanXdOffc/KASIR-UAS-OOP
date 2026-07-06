@@ -6,7 +6,6 @@ import guibyme.model.DetailTransaksi;
 import guibyme.model.Transaksi;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -166,47 +165,35 @@ public class TransaksiController implements BaseController<Transaksi> {
      */
     public int saveWithDetails(Transaksi transaksi, List<DetailTransaksi> details) {
         try {
-            // Ambil koneksi yang sedang aktif dari DBConnection (Singleton)
             Connection conn = guibyme.config.DBConnection.getInstance();
-            // Matikan auto-commit: perubahan tidak langsung disimpan ke DB
-            // sampai conn.commit() dipanggil secara eksplisit
             conn.setAutoCommit(false);
-
             try {
-                // Langkah 1: Simpan header transaksi dan dapatkan id yang baru di-generate DB
-                int idBaru = transaksiDAO.saveAndGetId(transaksi);
-                if (idBaru <= 0) {
-                    // Jika gagal mendapat id (insert gagal), batalkan seluruh operasi
-                    conn.rollback(); // kembalikan database ke kondisi sebelum operasi ini
-                    return -1;       // beri tahu pemanggil bahwa operasi gagal
-                }
-                // Langkah 2: Simpan setiap item detail satu per satu
+                // Cast ke impl agar bisa menggunakan overload yang menerima Connection
+                guibyme.dao.impl.TransaksiDAOImpl tImpl =
+                    (guibyme.dao.impl.TransaksiDAOImpl) transaksiDAO;
+                guibyme.dao.impl.DetailTransaksiDAOImpl dImpl =
+                    (guibyme.dao.impl.DetailTransaksiDAOImpl) detailDAO;
+
+                // Simpan header — koneksi yang sama, belum ditutup
+                int idBaru = tImpl.saveAndGetId(conn, transaksi);
+                if (idBaru <= 0) { conn.rollback(); return -1; }
+
+                // Simpan setiap detail dengan koneksi yang sama
                 for (DetailTransaksi d : details) {
-                    // Set id_transaksi pada setiap item detail agar FK-nya benar
                     d.setIdTransaksi(idBaru);
-                    // Simpan item ke database
-                    boolean ok = detailDAO.save(d);
-                    if (!ok) {
-                        // Jika ada satu item yang gagal disimpan, batalkan semuanya
-                        conn.rollback(); // undo semua perubahan sejauh ini
-                        return -1;       // beri tahu pemanggil bahwa operasi gagal
-                    }
+                    boolean ok = dImpl.save(conn, d);
+                    if (!ok) { conn.rollback(); return -1; }
                 }
-                // Langkah 3: Semua berhasil — simpan semua perubahan secara permanen
                 conn.commit();
-                return idBaru; // kembalikan id transaksi yang baru berhasil dibuat
+                return idBaru;
             } catch (Exception e) {
-                // Jika terjadi exception tak terduga di tengah proses, batalkan semuanya
-                conn.rollback(); // undo semua perubahan yang sudah dilakukan
+                conn.rollback();
                 logger.severe("saveWithDetails rollback: " + e.getMessage());
-                return -1; // operasi gagal
+                return -1;
             } finally {
-                // SELALU kembalikan mode auto-commit ke true setelah selesai,
-                // baik berhasil maupun gagal, agar koneksi aman digunakan kembali
                 conn.setAutoCommit(true);
             }
-        } catch (SQLException e) {
-            // Jika gagal mendapatkan koneksi dari DBConnection
+        } catch (java.sql.SQLException e) {
             logger.severe("saveWithDetails gagal ambil koneksi: " + e.getMessage());
             return -1;
         }

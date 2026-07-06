@@ -25,7 +25,7 @@ public class DBConnection {
     private static final String USERNAME = "root";
 
     // Password MySQL (kosong karena instalasi default MySQL tidak menggunakan password)
-    private static final String PASSWORD = "Bujang#5567";
+    private static final String PASSWORD = "";
 
     /**
      * URL koneksi JDBC yang dibentuk dari komponen HOST, PORT, dan DB_NAME di atas.
